@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /people/{personId} {
+      allow read: if true;
+      allow create: if request.resource.data.keys().hasOnly(['name', 'colorIndex', 'createdAt'])
+                    && request.resource.data.name is string
+                    && request.resource.data.name.size() > 0
+                    && request.resource.data.name.size() < 60
+                    && request.resource.data.colorIndex is int;
+      allow update: if false;
+      allow delete: if true;
+    }
+    match /plans/{personId} {
+      allow read: if true;
+      allow delete: if true;
+      allow create, update: if exists(/databases/$(database)/documents/people/$(personId))
+                            && request.resource.data.keys().hasOnly(['weeks', 'updatedAt'])
+                            && request.resource.data.weeks is list;
+    }
+    match /logs/{personId} {
+      allow read: if true;
+      allow delete: if true;
+      allow create, update: if exists(/databases/$(database)/documents/people/$(personId));
+    }
+    match /meta/settings {
+      allow read: if true;
+      allow write: if request.resource.data.keys().hasOnly(['goalName', 'goalDate', 'peopleJoinCounter', 'updatedAt']);
+    }
+  }
+}
